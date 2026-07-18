@@ -1,0 +1,20 @@
+# /etc/systemd/system/frappe-backup.service
+# Install:
+#   sudo cp systemd/frappe-backup.* /etc/systemd/system/
+#   (edit User= and paths if your box differs)
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now frappe-backup.timer
+[Unit]
+Description=Frappe encrypted backup to Google Drive
+After=network-online.target mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+# rclone config + bench live under the user's home.
+Environment=HOME=/home/ubuntu
+ExecStart=/home/ubuntu/frappe-deploy/scripts/backup.sh
+# Keep the box responsive during backup on a single core.
+Nice=15
+IOSchedulingClass=idle

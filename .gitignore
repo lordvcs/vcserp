@@ -1,0 +1,19 @@
+# Temporary planning assets — not part of the project
+frappeerpplan/
+
+# Local dev bench (created by `make bench`; huge, machine-specific)
+frappe-bench/
+
+# Terraform state + secrets (state files contain credentials)
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/*.tfvars
+!terraform/terraform.tfvars.example
+
+# Keys / secrets
+*.pem
+
+# Editor cruft
+.~lock.*#

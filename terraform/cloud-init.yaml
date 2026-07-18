@@ -1,0 +1,44 @@
+#cloud-config
+# ---------------------------------------------------------------------------
+# OS prep at first boot (Ubuntu 24.04 arm64). Minimal & idempotent:
+#   - 4 GB swap (vital on 6 GB so v16 asset builds / migrations don't OOM)
+#   - low-RAM kernel tuning
+#   - base build packages
+#   - OPEN HOST FIREWALL for 80/443 (OCI Ubuntu images block these by default)
+#   - basic hardening
+# The Frappe stack (uv/Python 3.14, Node 24, MariaDB, bench) is installed
+# afterwards by scripts/install-bench.sh over SSH.
+# ---------------------------------------------------------------------------
+package_update: true
+package_upgrade: true
+
+packages:
+  - git
+  - curl
+  - wget
+  - build-essential
+  - fail2ban
+  - unattended-upgrades
+  - iptables-persistent
+  - netfilter-persistent
+
+write_files:
+  - path: /etc/sysctl.d/99-frappe.conf
+    content: |
+      vm.swappiness = 10
+      vm.vfs_cache_pressure = 50
+
+runcmd:
+  # ----- 4 GB swap -----
+  - test -f /swapfile || fallocate -l 4G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - sysctl --system
+  # ----- open host firewall for HTTP/HTTPS (OCI gotcha) -----
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  - netfilter-persistent save
+  - dpkg-reconfigure -f noninteractive unattended-upgrades
+  - echo "cloud-init base setup complete" > /var/log/frappe-cloudinit.done
